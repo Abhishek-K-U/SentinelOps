@@ -3,7 +3,7 @@ import platform
 import socket
 import time
 from datetime import datetime, timezone
-
+from pathlib import Path
 import psutil
 
 
@@ -80,4 +80,17 @@ def generate_report():
 if __name__ == "__main__":
     report = generate_report()
 
+    output_dir = Path("reports")
+    output_dir.mkdir(exist_ok=True)
+
+    filename = datetime.now().strftime(
+        "report_%Y%m%d_%H%M%S.json"
+    )
+
+    output_file = output_dir / filename
+
+    with open(output_file, "w") as file:
+        json.dump(report, file, indent=4)
+
     print(json.dumps(report, indent=4))
+    print(f"\nReport saved: {output_file}")
