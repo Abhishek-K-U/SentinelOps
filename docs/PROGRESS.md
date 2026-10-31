@@ -41,3 +41,27 @@ how the monitoring agent will communicate with a FastAPI backend.
 - Create metrics ingestion endpoint.
 - Validate incoming JSON data.
 - Prepare backend-agent communication.
+
+## Day 4 — Process Monitoring
+
+### Implemented
+- Created agent/process_monitor.py
+- Collected process PID, name, username, CPU, RAM, and status.
+- Sorted processes by memory consumption.
+- Added configurable CPU and memory thresholds.
+- Generated structured JSON process reports.
+- Added five unit tests for alert detection.
+- Saved reports under reports/.
+
+### Validation
+- Existing monitoring and reporting tests retained.
+- Process-monitoring tests added.
+- Full test suite executed.
+
+### Limitations
+- CPU usage may be inaccurate on the first sample.
+- Process visibility depends on user permissions.
+- Alerts are based on thresholds, not confirmed security threats.
+
+### Next
+- Day 5: Log monitoring and suspicious-event detection.
