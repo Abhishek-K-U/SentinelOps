@@ -65,3 +65,26 @@ how the monitoring agent will communicate with a FastAPI backend.
 
 ### Next
 - Day 5: Log monitoring and suspicious-event detection.
+## Day 9 – FastAPI Backend Integration
+
+Status: COMPLETED
+
+### Completed
+- Integrated FastAPI with monitoring modules.
+- Added live system monitoring endpoint.
+- Added process monitoring endpoint.
+- Added security report endpoint.
+- Integrated Linux log analyzer.
+- Implemented POST log analysis endpoint.
+- Implemented report listing and retrieval.
+- Implemented dynamic latest system report retrieval.
+- Tested API endpoints using curl.
+- Verified JSON responses.
+
+### Technologies
+- Python
+- FastAPI
+- Uvicorn
+- psutil
+- REST API
+- JSON
