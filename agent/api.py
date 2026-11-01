@@ -1,4 +1,4 @@
-
+from fastapi.responses import FileResponse
 from fastapi import FastAPI, HTTPException
 from pathlib import Path
 import json
@@ -190,3 +190,6 @@ def get_report(filename: str):
 
     return read_json(report_path)
 
+@app.get("/dashboard", include_in_schema=False)
+def dashboard():
+    return FileResponse("dashboard/index.html")
