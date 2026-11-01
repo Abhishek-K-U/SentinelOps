@@ -288,12 +288,13 @@
                     <th>Severity</th>
                     <th>Status</th>
                     <th>Timestamp</th>
+                    <th>Action</th>
                 </tr>
             </thead>
 
             <tbody id="alertsTable">
                 <tr>
-                    <td colspan="5" class="message">
+                    <td colspan="6" class="message">
                         Loading security alerts...
                     </td>
                 </tr>
@@ -383,7 +384,7 @@
         if (alerts.length === 0) {
             const row = document.createElement("tr");
             const cell = createCell("No security alerts found.");
-            cell.colSpan = 5;
+            cell.colSpan = 6;
             cell.className = "message";
             row.appendChild(cell);
             tbody.appendChild(row);
@@ -438,6 +439,73 @@
             row.appendChild(statusCell);
 
             row.appendChild(createCell(timestamp));
+
+            // Alert status update controls
+            const actionCell = document.createElement("td");
+
+            const statusSelect = document.createElement("select");
+            statusSelect.className = "status-select";
+
+            ["NEW", "INVESTIGATING", "RESOLVED"].forEach(optionValue => {
+                const option = document.createElement("option");
+                option.value = optionValue;
+                option.textContent = optionValue;
+                statusSelect.appendChild(option);
+            });
+
+            statusSelect.value = status;
+
+            const updateButton = document.createElement("button");
+            updateButton.type = "button";
+            updateButton.textContent = "Update";
+            updateButton.style.marginLeft = "6px";
+            updateButton.style.padding = "6px 10px";
+            updateButton.style.cursor = "pointer";
+
+            if (!id || id === "—") {
+                updateButton.disabled = true;
+            }
+
+            updateButton.addEventListener("click", async () => {
+                updateButton.disabled = true;
+                const errorMessage = document.getElementById("errorMessage");
+                errorMessage.textContent = "";
+
+                try {
+                    const response = await fetch(
+                        API_BASE + "/alerts/" + encodeURIComponent(id),
+                        {
+                            method: "PATCH",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                status: statusSelect.value
+                            })
+                        }
+                    );
+
+                    if (!response.ok) {
+                        const result = await response.json();
+                        throw new Error(
+                            result.detail || "HTTP " + response.status
+                        );
+                    }
+
+                    await loadDashboard();
+
+                } catch (error) {
+                    errorMessage.textContent =
+                        "Could not update alert: " + error.message;
+                    errorMessage.classList.add("error");
+                } finally {
+                    updateButton.disabled = false;
+                }
+            });
+
+            actionCell.appendChild(statusSelect);
+            actionCell.appendChild(updateButton);
+            row.appendChild(actionCell);
 
             tbody.appendChild(row);
         });

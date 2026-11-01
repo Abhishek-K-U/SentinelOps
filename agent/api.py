@@ -1,5 +1,7 @@
 from fastapi.responses import FileResponse
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from agent.alert_manager import save_history, current_time
 from pathlib import Path
 import json
 
@@ -8,6 +10,10 @@ from agent.process_monitor import generate_process_report
 from agent.log_analyzer import analyze_logs, SAMPLE_LOGS, OUTPUT_FILE
 from agent.security_detector import detect_processes, save_alerts
 from agent.report import generate_report
+
+
+class AlertStatusUpdate(BaseModel):
+    status: str
 
 
 app = FastAPI(
@@ -189,6 +195,49 @@ def get_report(filename: str):
     report_path = REPORTS_DIR / filename
 
     return read_json(report_path)
+
+
+
+@app.patch("/alerts/{alert_id}")
+def update_alert_status(
+    alert_id: str,
+    payload: AlertStatusUpdate
+):
+    valid_statuses = ["NEW", "INVESTIGATING", "RESOLVED"]
+
+    new_status = payload.status.upper()
+
+    if new_status not in valid_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid alert status"
+        )
+
+    alerts = read_json(DATA_DIR / "alerts_history.json")
+
+    if not isinstance(alerts, list):
+        raise HTTPException(
+            status_code=500,
+            detail="Invalid alert history format"
+        )
+
+    for alert in alerts:
+        if alert.get("id") == alert_id:
+            alert["status"] = new_status
+            alert["updated_at"] = current_time()
+
+            save_history(alerts)
+
+            return {
+                "message": "Alert status updated",
+                "alert_id": alert_id,
+                "status": new_status
+            }
+
+    raise HTTPException(
+        status_code=404,
+        detail="Alert not found"
+    )
 
 @app.get("/dashboard", include_in_schema=False)
 def dashboard():

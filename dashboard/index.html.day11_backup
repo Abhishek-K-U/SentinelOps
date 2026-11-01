@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SentinelOps | Security Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0b1120;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 22px 30px;
+            background: #111827;
+            border-bottom: 1px solid #263247;
+
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            font-size: 25px;
+            color: #38bdf8;
+        }
+
+        header p {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 7px;
+            background: #0284c7;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        main {
+            padding: 25px 30px;
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        .section-title {
+            margin: 25px 0 15px;
+            font-size: 19px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            padding: 22px;
+            border-radius: 10px;
+            background: #111c30;
+            border: 1px solid #263247;
+        }
+
+        .card p {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .card h2 {
+            margin-top: 15px;
+            font-size: 32px;
+        }
+
+        .blue {
+            color: #38bdf8;
+        }
+
+        .red {
+            color: #fb7185;
+        }
+
+        .yellow {
+            color: #fbbf24;
+        }
+
+        .green {
+            color: #4ade80;
+        }
+
+        .status-panel {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            background: #111c30;
+            border: 1px solid #263247;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #fbbf24;
+            margin-right: 8px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            background: #111c30;
+            border: 1px solid #263247;
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #263247;
+            font-size: 13px;
+        }
+
+        th {
+            color: #94a3b8;
+            background: #162238;
+        }
+
+        td {
+            color: #e2e8f0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .badge-new {
+            color: #fda4af;
+            background: #4c1d2a;
+        }
+
+        .badge-resolved {
+            color: #86efac;
+            background: #153b2b;
+        }
+
+        .badge-investigating {
+            color: #fde68a;
+            background: #493717;
+        }
+
+        .message {
+            color: #94a3b8;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .error {
+            color: #fb7185;
+        }
+
+        footer {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+            font-size: 12px;
+        }
+
+        @media (max-width: 850px) {
+            .cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            header, main {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+        }
+
+        @media (max-width: 450px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>◈ SentinelOps</h1>
+        <p>Security Monitoring & Alert Management</p>
+    </div>
+
+    <button id="refreshButton" onclick="loadDashboard()">
+        Refresh Data
+    </button>
+</header>
+
+<main>
+
+    <div class="status-panel">
+        <div class="status-row">
+            <div>
+                <h3>System Status</h3>
+                <p style="color:#94a3b8; margin-top:8px;">
+                    <span class="status-indicator" id="statusDot"></span>
+                    <span id="systemStatus">Checking backend...</span>
+                </p>
+            </div>
+
+            <div style="color:#94a3b8; font-size:12px;">
+                Last updated: <span id="lastUpdated">Not yet updated</span>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="section-title">Security Overview</h2>
+
+    <section class="cards">
+
+        <div class="card">
+            <p>Total Alerts</p>
+            <h2 class="blue" id="totalAlerts">—</h2>
+        </div>
+
+        <div class="card">
+            <p>New Alerts</p>
+            <h2 class="red" id="newAlerts">—</h2>
+        </div>
+
+        <div class="card">
+            <p>Investigating</p>
+            <h2 class="yellow" id="investigatingAlerts">—</h2>
+        </div>
+
+        <div class="card">
+            <p>Resolved Alerts</p>
+            <h2 class="green" id="resolvedAlerts">—</h2>
+        </div>
+
+    </section>
+
+    <h2 class="section-title">Recent Security Alerts</h2>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Alert ID</th>
+                    <th>Source</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+
+            <tbody id="alertsTable">
+                <tr>
+                    <td colspan="5" class="message">
+                        Loading security alerts...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <p id="errorMessage"
+       class="message"
+       role="status"
+       aria-live="polite"></p>
+
+</main>
+
+<footer>
+    SentinelOps Security Monitoring Platform | MCA Project
+</footer>
+
+<script>
+    const API_BASE = window.location.origin;
+
+    async function fetchAPI(endpoint) {
+        const response = await fetch(API_BASE + endpoint);
+
+        if (!response.ok) {
+            throw new Error(
+                endpoint + " returned HTTP " + response.status
+            );
+        }
+
+        return response.json();
+    }
+
+    function getAlerts(data) {
+        if (Array.isArray(data)) {
+            return data;
+        }
+
+        if (data && Array.isArray(data.alerts)) {
+            return data.alerts;
+        }
+
+        return [];
+    }
+
+    function getStatus(alert) {
+        return String(
+            alert.status || alert.state || "NEW"
+        ).toUpperCase();
+    }
+
+   function getSeverity(alert) {
+    return String(
+        alert.details?.severity ||
+        alert.severity ||
+        alert.level ||
+        "UNKNOWN"
+    ).toUpperCase();
+}
+
+    function updateCounts(alerts) {
+        const statuses = alerts.map(getStatus);
+
+        document.getElementById("totalAlerts").textContent =
+            alerts.length;
+
+        document.getElementById("newAlerts").textContent =
+            statuses.filter(s => s === "NEW").length;
+
+        document.getElementById("investigatingAlerts").textContent =
+            statuses.filter(s => s === "INVESTIGATING").length;
+
+        document.getElementById("resolvedAlerts").textContent =
+            statuses.filter(s => s === "RESOLVED").length;
+    }
+
+    function createCell(value) {
+        const td = document.createElement("td");
+        td.textContent = value ?? "—";
+        return td;
+    }
+
+    function renderAlerts(alerts) {
+        const tbody = document.getElementById("alertsTable");
+        tbody.replaceChildren();
+
+        if (alerts.length === 0) {
+            const row = document.createElement("tr");
+            const cell = createCell("No security alerts found.");
+            cell.colSpan = 5;
+            cell.className = "message";
+            row.appendChild(cell);
+            tbody.appendChild(row);
+            return;
+        }
+
+        alerts.slice().reverse().slice(0, 20).forEach(alert => {
+            const row = document.createElement("tr");
+
+            const id = alert.id || alert.alert_id || "—";
+            const source = [
+    alert.details?.source_ip,
+    alert.source
+].filter(Boolean).join(" | ") || "—";
+            const severity = getSeverity(alert);
+            const status = getStatus(alert);
+	    const timestamp =
+   		 alert.created_at ||
+   		 alert.timestamp ||
+   		 alert.time ||
+   		 "—";
+
+            row.appendChild(createCell(id));
+            row.appendChild(createCell(source));
+
+            const severityCell = createCell(severity);
+            if (severity === "HIGH" || severity === "CRITICAL") {
+                severityCell.className = "red";
+            } else if (severity === "MEDIUM") {
+                severityCell.className = "yellow";
+            } else {
+                severityCell.className = "blue";
+            }
+
+            row.appendChild(severityCell);
+
+            const statusCell = document.createElement("td");
+            const badge = document.createElement("span");
+
+            badge.className = "badge";
+
+            if (status === "RESOLVED") {
+                badge.classList.add("badge-resolved");
+            } else if (status === "INVESTIGATING") {
+                badge.classList.add("badge-investigating");
+            } else {
+                badge.classList.add("badge-new");
+            }
+
+            badge.textContent = status;
+            statusCell.appendChild(badge);
+            row.appendChild(statusCell);
+
+            row.appendChild(createCell(timestamp));
+
+            tbody.appendChild(row);
+        });
+    }
+
+    async function loadDashboard() {
+        const button = document.getElementById("refreshButton");
+        const errorMessage = document.getElementById("errorMessage");
+        const statusText = document.getElementById("systemStatus");
+        const statusDot = document.getElementById("statusDot");
+
+        button.disabled = true;
+        button.textContent = "Refreshing...";
+        errorMessage.textContent = "";
+
+        try {
+            const health = await fetchAPI("/health");
+
+            statusText.textContent =
+                health.status || health.message || "Backend online";
+
+            statusDot.style.background = "#4ade80";
+
+            const alertData = await fetchAPI("/alerts");
+            const alerts = getAlerts(alertData);
+
+            updateCounts(alerts);
+            renderAlerts(alerts);
+
+            document.getElementById("lastUpdated").textContent =
+                new Date().toLocaleTimeString();
+
+        } catch (error) {
+            statusText.textContent = "Connection or API error";
+            statusDot.style.background = "#fb7185";
+
+            errorMessage.textContent =
+                "Could not load dashboard data: " + error.message;
+
+            errorMessage.classList.add("error");
+
+            console.error("Dashboard error:", error);
+
+        } finally {
+            button.disabled = false;
+            button.textContent = "Refresh Data";
+        }
+    }
+
+    loadDashboard();
+
+    // Refresh automatically every 30 seconds.
+    setInterval(loadDashboard, 30000);
+</script>
+
+</body>
+</html>

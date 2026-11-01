@@ -13,7 +13,8 @@ HISTORY_FILE = DATA_DIR / "alerts_history.json"
 
 SOURCES = [
     REPORT_DIR / "security_alerts.json",
-    REPORT_DIR / "log_analysis.json"
+    REPORT_DIR / "log_analysis.json",
+    REPORT_DIR / "live_monitor_alerts.json"
 ]
 
 
