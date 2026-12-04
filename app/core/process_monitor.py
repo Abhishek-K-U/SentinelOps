@@ -1,10 +1,13 @@
 import psutil
 
 
-def get_running_processes(limit=20):
+def get_process_summary(limit=20):
     """
-    Collect running process information.
+    Collect running process information in one scan.
+
     Works on Windows and Linux.
+    Returns the total process count and top processes
+    sorted by memory usage.
     """
 
     processes = []
@@ -36,4 +39,15 @@ def get_running_processes(limit=20):
         reverse=True
     )
 
-    return processes[:limit]
+    return {
+        "total": len(processes),
+        "processes": processes[:limit]
+    }
+
+
+def get_running_processes(limit=20):
+    """
+    Backward-compatible function returning only the process list.
+    """
+
+    return get_process_summary(limit)["processes"]

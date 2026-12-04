@@ -1,5 +1,6 @@
 from fastapi import FastAPI
-from app.core.process_monitor import get_running_processes
+
+from app.core.process_monitor import get_process_summary
 from app.core.system_monitor import (
     get_system_info,
     get_system_metrics
@@ -39,9 +40,7 @@ def system_information():
 def system_metrics():
     return get_system_metrics()
 
+
 @app.get("/api/system/processes")
 def system_processes():
-    return {
-        "total": len(get_running_processes(limit=1000)),
-        "processes": get_running_processes(limit=20)
-    }
+    return get_process_summary(limit=20)
