@@ -1,5 +1,4 @@
 import time
-
 import psutil
 
 
@@ -8,23 +7,29 @@ def get_process_summary(limit=20, sort_by="memory"):
     Collect running process information.
 
     Works on Windows and Linux.
-    Returns process ID, name, username, CPU and memory usage.
+    Includes parent process information for investigation.
     """
 
     processes = []
     process_objects = []
+    process_name_by_pid = {}
 
-    # First reading: initialize CPU measurement.
+    # First reading: collect process information.
     for process in psutil.process_iter(
-        ["pid", "name", "username", "memory_percent"]
+        ["pid", "name", "username", "memory_percent", "ppid"]
     ):
         try:
             info = process.info
 
+            process_name = info["name"] or "Unknown"
+            process_pid = info["pid"]
+
             process_data = {
-                "pid": info["pid"],
-                "name": info["name"] or "Unknown",
+                "pid": process_pid,
+                "name": process_name,
                 "username": info["username"] or "Unknown",
+                "parent_pid": info.get("ppid"),
+                "parent_name": "Unknown",
                 "cpu_percent": 0.0,
                 "memory_percent": round(
                     info["memory_percent"] or 0, 2
@@ -36,12 +41,22 @@ def get_process_summary(limit=20, sort_by="memory"):
             processes.append(process_data)
             process_objects.append((process, process_data))
 
+            process_name_by_pid[process_pid] = process_name
+
         except (
             psutil.NoSuchProcess,
             psutil.AccessDenied,
             psutil.ZombieProcess
         ):
             continue
+
+    # Resolve parent process names from collected process information.
+    for process_data in processes:
+        parent_pid = process_data["parent_pid"]
+
+        process_data["parent_name"] = process_name_by_pid.get(
+            parent_pid, "Unknown"
+        )
 
     # Take a second reading after a short sampling interval.
     time.sleep(0.1)
