@@ -51,10 +51,13 @@ def system_metrics():
 
 @app.get("/api/system/processes")
 def system_processes(
-    limit: int = Query(default=20, ge=1, le=100)
+    limit: int = Query(default=20, ge=1, le=100),
+    sort_by: Literal["cpu", "memory"] = Query(default="memory")
 ):
-    return get_process_summary(limit=limit)
-
+    return get_process_summary(
+        limit=limit,
+        sort_by=sort_by
+    )
 
 
 @app.get("/api/security/scan")
