@@ -2,7 +2,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-
+from fastapi import FastAPI, HTTPException, Query
 from app.core.process_monitor import get_process_summary
 from app.core.security_monitor import scan_security_processes
 from app.services.alert_manager import (
@@ -49,10 +49,11 @@ def system_information():
 def system_metrics():
     return get_system_metrics()
 
-
 @app.get("/api/system/processes")
-def system_processes():
-    return get_process_summary(limit=20)
+def system_processes(
+    limit: int = Query(default=20, ge=1, le=100)
+):
+    return get_process_summary(limit=limit)
 
 
 
