@@ -39,6 +39,7 @@ def log_security_scan(scan_result, log_file=EVENT_LOG_FILE):
             "pid": detection.get("pid"),
             "process_name": detection.get("process_name", "Unknown"),
             "username": detection.get("username", "Unknown"),
+            "executable_path": detection.get("executable_path"),
             "severity": detection.get("severity", "LOW"),
             "detection_type": detection.get("detection_type"),
             "reason": detection.get("reason"),
