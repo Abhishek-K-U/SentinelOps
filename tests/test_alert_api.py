@@ -31,17 +31,50 @@ class AlertAPITests(unittest.TestCase):
             "process_name": "test-process",
             "detection_type": "watchlist_process",
             "severity": "HIGH",
-            "reason": "Automated test"
+            "reason": "Automated test",
+            "executable_path": "/tmp/test-process",
+            "parent_pid": 100,
+            "parent_name": "bash"
         })
 
         response = self.client.get("/api/alerts")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["total"], 1)
-        self.assertEqual(
-            response.json()["alerts"][0]["status"],
-            "NEW"
-        )
+
+        alert = response.json()["alerts"][0]
+
+        self.assertEqual(alert["status"], "NEW")
+        self.assertEqual(alert["executable_path"], "/tmp/test-process")
+        self.assertEqual(alert["parent_pid"], 100)
+        self.assertEqual(alert["parent_name"], "bash")
+
+    def test_alert_without_parent_context(self):
+        alert = alert_manager.create_alert({
+            "pid": 12345,
+            "process_name": "test-process",
+            "detection_type": "watchlist_process"
+        })
+
+        self.assertIsNone(alert["executable_path"])
+        self.assertIsNone(alert["parent_pid"])
+        self.assertEqual(alert["parent_name"], "Unknown")
+
+    def test_duplicate_active_alert_is_reused(self):
+        detection = {
+            "pid": 12345,
+            "process_name": "test-process",
+            "detection_type": "watchlist_process",
+            "severity": "HIGH",
+            "parent_pid": 100,
+            "parent_name": "bash"
+        }
+
+        first_alert = alert_manager.create_alert(detection)
+        second_alert = alert_manager.create_alert(detection)
+
+        self.assertEqual(first_alert["alert_id"], second_alert["alert_id"])
+        self.assertEqual(len(alert_manager.get_alerts()), 1)
 
     def test_update_alert_status(self):
         alert = alert_manager.create_alert({
@@ -89,6 +122,9 @@ class AlertAPITests(unittest.TestCase):
                 "pid": 54321,
                 "process_name": "test-tool",
                 "username": "tester",
+                "executable_path": "/tmp/test-tool",
+                "parent_pid": 100,
+                "parent_name": "bash",
                 "severity": "HIGH",
                 "detection_type": "watchlist_process",
                 "reason": "Automated test detection",
@@ -104,7 +140,12 @@ class AlertAPITests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["detection_count"], 1)
-        self.assertEqual(len(alert_manager.get_alerts()), 1)
+
+        alerts = alert_manager.get_alerts()
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0]["parent_pid"], 100)
+        self.assertEqual(alerts[0]["parent_name"], "bash")
+        self.assertEqual(alerts[0]["executable_path"], "/tmp/test-tool")
 
 
 if __name__ == "__main__":

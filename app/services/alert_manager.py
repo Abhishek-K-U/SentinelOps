@@ -19,23 +19,28 @@ def create_alert(detection):
             and alert["detection_type"] == detection_type
             and alert["status"] in ("NEW", "INVESTIGATING")
         ):
-            return alert
+            return alert.copy()
+
+    process_name = detection.get("process_name", "Unknown")
 
     alert = {
         "alert_id": uuid4().hex[:12].upper(),
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "source": "security_monitor",
         "process_id": pid,
-        "process_name": detection.get("process_name", "Unknown"),
+        "process_name": process_name,
+        "executable_path": detection.get("executable_path"),
+        "parent_pid": detection.get("parent_pid"),
+        "parent_name": detection.get("parent_name", "Unknown"),
         "detection_type": detection_type,
         "severity": detection.get("severity", "LOW"),
-        "title": f"Watchlist process detected: {detection.get('process_name', 'Unknown')}",
+        "title": f"Watchlist process detected: {process_name}",
         "description": detection.get("reason", "Security watchlist match"),
         "status": "NEW"
     }
 
     _alerts.append(alert)
-    return alert
+    return alert.copy()
 
 
 def get_alerts(status=None):
