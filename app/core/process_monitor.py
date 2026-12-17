@@ -7,7 +7,7 @@ def get_process_summary(limit=20, sort_by="memory"):
     Collect running process information.
 
     Works on Windows and Linux.
-    Includes parent process information for investigation.
+    Includes parent process information and executable paths.
     """
 
     processes = []
@@ -16,7 +16,7 @@ def get_process_summary(limit=20, sort_by="memory"):
 
     # First reading: collect process information.
     for process in psutil.process_iter(
-        ["pid", "name", "username", "memory_percent", "ppid"]
+        ["pid", "name", "username", "memory_percent", "ppid", "exe"]
     ):
         try:
             info = process.info
@@ -30,6 +30,7 @@ def get_process_summary(limit=20, sort_by="memory"):
                 "username": info["username"] or "Unknown",
                 "parent_pid": info.get("ppid"),
                 "parent_name": "Unknown",
+                "executable_path": info.get("exe"),
                 "cpu_percent": 0.0,
                 "memory_percent": round(
                     info["memory_percent"] or 0, 2
@@ -40,7 +41,6 @@ def get_process_summary(limit=20, sort_by="memory"):
 
             processes.append(process_data)
             process_objects.append((process, process_data))
-
             process_name_by_pid[process_pid] = process_name
 
         except (
@@ -50,15 +50,14 @@ def get_process_summary(limit=20, sort_by="memory"):
         ):
             continue
 
-    # Resolve parent process names from collected process information.
+    # Resolve parent process names.
     for process_data in processes:
         parent_pid = process_data["parent_pid"]
-
         process_data["parent_name"] = process_name_by_pid.get(
             parent_pid, "Unknown"
         )
 
-    # Take a second reading after a short sampling interval.
+    # Take a second CPU reading.
     time.sleep(0.1)
 
     for process, process_data in process_objects:
@@ -66,7 +65,6 @@ def get_process_summary(limit=20, sort_by="memory"):
             process_data["cpu_percent"] = round(
                 process.cpu_percent(interval=None), 2
             )
-
         except (
             psutil.NoSuchProcess,
             psutil.AccessDenied,
@@ -75,10 +73,10 @@ def get_process_summary(limit=20, sort_by="memory"):
             continue
 
     # Sort by CPU or memory usage.
-    if sort_by == "cpu":
-        sort_key = "cpu_percent"
-    else:
-        sort_key = "memory_percent"
+    sort_key = (
+        "cpu_percent" if sort_by == "cpu"
+        else "memory_percent"
+    )
 
     processes.sort(
         key=lambda item: item[sort_key],
