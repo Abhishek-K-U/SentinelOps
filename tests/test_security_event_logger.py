@@ -45,6 +45,8 @@ class SecurityEventLoggerTests(unittest.TestCase):
                 "pid": 1234,
                 "process_name": "nc",
                 "username": "user",
+                "parent_pid": 100,
+                "parent_name": "bash",
                 "severity": "MEDIUM",
                 "detection_type": "watchlist_process",
                 "reason": "Netcat utility may be used for network connections",
@@ -60,6 +62,8 @@ class SecurityEventLoggerTests(unittest.TestCase):
         self.assertEqual(len(events), 2)
         self.assertEqual(events[0]["event_type"], "SECURITY_DETECTION")
         self.assertEqual(events[0]["process_name"], "nc")
+        self.assertEqual(events[0]["parent_pid"], 100)
+        self.assertEqual(events[0]["parent_name"], "bash")
         self.assertEqual(events[0]["severity"], "MEDIUM")
 
     def test_missing_log_file_returns_empty_list(self):

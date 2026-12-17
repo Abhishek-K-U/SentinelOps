@@ -14,10 +14,7 @@ _log_lock = threading.Lock()
 
 
 def log_security_scan(scan_result, log_file=EVENT_LOG_FILE):
-    """
-    Save a completed security scan and its detections
-    as JSON Lines events.
-    """
+    """Save a completed security scan and its detections as JSON Lines."""
 
     timestamp = scan_result.get(
         "timestamp",
@@ -40,6 +37,8 @@ def log_security_scan(scan_result, log_file=EVENT_LOG_FILE):
             "process_name": detection.get("process_name", "Unknown"),
             "username": detection.get("username", "Unknown"),
             "executable_path": detection.get("executable_path"),
+            "parent_pid": detection.get("parent_pid"),
+            "parent_name": detection.get("parent_name", "Unknown"),
             "severity": detection.get("severity", "LOW"),
             "detection_type": detection.get("detection_type"),
             "reason": detection.get("reason"),
